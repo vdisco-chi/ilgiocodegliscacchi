@@ -336,9 +336,19 @@
     width: 100%; text-align: center;
     font-family: "Segoe UI Symbol", "Noto Sans Symbols2", "Arial Unicode MS", sans-serif;
   }
-  .sq .glyph { font-size: calc(var(--sq) * 0.72); transition: transform 300ms ease; position: relative; z-index: 2; }
-  .glyph.wp { color: var(--piece-w); text-shadow: 0 1px 2px rgba(0,0,0,.55), 0 0 1px rgba(0,0,0,.5); }
-  .glyph.bp { color: var(--piece-b); text-shadow: 0 1px 2px rgba(255,255,255,.28); }
+  .sq .glyph { font-size: calc(var(--sq) * 0.86); transition: transform 300ms ease; position: relative; z-index: 2; }
+  /* Stesso glifo pieno per entrambi: il colore + il contorno (in em, così scala
+     ovunque: scacchiera, catturati, promozione) distinguono i pezzi bianchi/neri. */
+  .glyph.wp {
+    color: var(--piece-w);
+    -webkit-text-stroke: .045em #14161b; paint-order: stroke fill;
+    text-shadow: 0 1px 2px rgba(0,0,0,.45);
+  }
+  .glyph.bp {
+    color: var(--piece-b);
+    -webkit-text-stroke: .022em rgba(255,255,255,.32); paint-order: stroke fill;
+    text-shadow: 0 1px 2px rgba(0,0,0,.35);
+  }
   .dest {
     position: absolute; width: 30%; height: 30%; border-radius: 50%;
     background: rgba(9,12,9,.4); pointer-events: none; z-index: 1;
@@ -5520,8 +5530,11 @@ const PRESETS = [
   { key: 'preset_classic', min: 30, inc: 0 },
 ];
 
+// Entrambi i colori usano gli stessi glifi PIENI: la distinzione bianco/nero
+// avviene via CSS (colore riempimento + contorno), così i due lati appaiono
+// come un unico set coerente invece di outline (bianchi) vs pieni (neri).
 const GLYPH = {
-  w: { k: '♔', q: '♕', r: '♖', b: '♗', n: '♘', p: '♙' },
+  w: { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' },
   b: { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' },
 };
 

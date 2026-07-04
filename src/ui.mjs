@@ -15,8 +15,11 @@ const PRESETS = [
   { key: 'preset_classic', min: 30, inc: 0 },
 ];
 
+// Entrambi i colori usano gli stessi glifi PIENI: la distinzione bianco/nero
+// avviene via CSS (colore riempimento + contorno), così i due lati appaiono
+// come un unico set coerente invece di outline (bianchi) vs pieni (neri).
 const GLYPH = {
-  w: { k: '♔', q: '♕', r: '♖', b: '♗', n: '♘', p: '♙' },
+  w: { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' },
   b: { k: '♚', q: '♛', r: '♜', b: '♝', n: '♞', p: '♟' },
 };
 
