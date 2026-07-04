@@ -1,0 +1,567 @@
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+<meta name="color-scheme" content="dark" />
+<title>Scacchi — pass and play</title>
+<style>
+  /* ============================================================
+     SCACCHI v3.0 — restyling "e-sport premium"
+     Dark mode immersiva + glassmorphism + micro-interazioni.
+     Nessun asset esterno: CSS a mano, icone Lucide come SVG inline
+     (data URI in CSS mask, currentColor). File autonomo offline.
+     I nomi degli ID / data-* / classi letti da ui.mjs restano INTATTI.
+     ============================================================ */
+  :root {
+    --bg: #09090b;                        /* zinc-950 */
+    --bg-elev: #101014;
+    --glass: rgba(24,24,27,.6);           /* zinc-900 @60% */
+    --glass-2: rgba(39,39,42,.55);        /* zinc-800 @55% */
+    --glass-border: rgba(255,255,255,.06);
+    --hairline: rgba(255,255,255,.09);
+    --text: #f4f4f5;                      /* zinc-100 */
+    --muted: #a1a1aa;                     /* zinc-400 */
+    --accent: #10b981;                    /* emerald-500 */
+    --accent-h: #34d399;                  /* emerald-400 */
+    --accent-ink: #052e22;
+    --gold: #f4c542;
+    --warn: #ef4444;
+    --ok: #22c55e;
+    --sel: #f4c542;                       /* alone selezione / ultima mossa */
+    --piece-w: #fbfbfa;
+    --piece-b: #17181d;
+    --radius: 16px;
+    --radius-sm: 11px;
+    --blur: blur(12px);
+    /* Tema scacchiera DEFAULT = foresta (olive/crema). */
+    --light-sq: #eae6d2;
+    --dark-sq: #6b7a52;
+    --shadow: 0 10px 34px rgba(0,0,0,.45);
+  }
+  /* Temi scacchiera: sovrascrivono i colori delle caselle.
+     Default (nessun data-theme) = foresta. */
+  body[data-theme="minimal"] { --light-sq: #c8ccd2; --dark-sq: #565b66; }
+  body[data-theme="blu"]     { --light-sq: #dfe4ea; --dark-sq: #5f7591; }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    background:
+      radial-gradient(1100px 720px at 50% -12%, #17171c 0%, transparent 60%),
+      radial-gradient(900px 640px at 88% 108%, #10201b 0%, transparent 55%),
+      var(--bg);
+  }
+  button { font-family: inherit; cursor: pointer; color: var(--text); }
+
+  /* ---- Icone Lucide (SVG inline via CSS mask, tinta = currentColor) ---- */
+  .btn-ico { display: inline-flex; align-items: center; justify-content: center; gap: 9px; }
+  .btn-ico::before, .tgl-ico::before {
+    content: ""; display: inline-block; flex: 0 0 auto;
+    width: 1.15em; height: 1.15em;
+    background-color: currentColor;
+    -webkit-mask: var(--ico) center / contain no-repeat;
+    mask: var(--ico) center / contain no-repeat;
+  }
+  .tgl-ico::before { width: 1.05em; height: 1.05em; opacity: .85; margin-right: 2px; vertical-align: -2px; }
+  .ico-menu    { --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><line x1='4' x2='20' y1='6' y2='6'/><line x1='4' x2='20' y1='12' y2='12'/><line x1='4' x2='20' y1='18' y2='18'/></svg>"); }
+  .ico-undo    { --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M9 14 4 9l5-5'/><path d='M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11'/></svg>"); }
+  .ico-restart { --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8'/><path d='M3 3v5h5'/></svg>"); }
+  .ico-new     { --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='14.5 17.5 3 6 3 3 6 3 17.5 14.5'/><line x1='13' x2='19' y1='19' y2='13'/><line x1='16' x2='20' y1='16' y2='20'/><line x1='19' x2='21' y1='21' y2='19'/><polyline points='14.5 6.5 18 3 21 3 21 6 17.5 9.5'/><line x1='5' x2='9' y1='14' y2='18'/><line x1='7' x2='4' y1='17' y2='20'/><line x1='3' x2='5' y1='19' y2='21'/></svg>"); }
+  .ico-export  { --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/><polyline points='7 10 12 15 17 10'/><line x1='12' x2='12' y1='15' y2='3'/></svg>"); }
+  .ico-import  { --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/><polyline points='17 8 12 3 7 8'/><line x1='12' x2='12' y1='3' y2='15'/></svg>"); }
+  .ico-solo    { --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2'/><circle cx='12' cy='7' r='4'/></svg>"); }
+  .ico-audio   { --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polygon points='11 5 6 9 2 9 2 15 6 15 11 19 11 5'/><path d='M15.54 8.46a5 5 0 0 1 0 7.07'/><path d='M19.07 4.93a10 10 0 0 1 0 14.14'/></svg>"); }
+  .ico-options { --ico: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><line x1='21' x2='14' y1='4' y2='4'/><line x1='10' x2='3' y1='4' y2='4'/><line x1='21' x2='12' y1='12' y2='12'/><line x1='8' x2='3' y1='12' y2='12'/><line x1='21' x2='16' y1='20' y2='20'/><line x1='12' x2='3' y1='20' y2='20'/></svg>"); }
+
+  /* ---------- SETUP (menù) ---------- */
+  #setup-screen {
+    position: relative;
+    height: 100dvh; overflow-y: auto;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 28px 16px 40px; gap: 18px;
+  }
+  /* Pattern a scacchiera in filigrana (CSS puro, nessuna immagine). */
+  #setup-screen::before {
+    content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image:
+      conic-gradient(rgba(255,255,255,.035) 25%, transparent 0 50%, rgba(255,255,255,.035) 0 75%, transparent 0);
+    background-size: 68px 68px;
+    -webkit-mask-image: radial-gradient(120% 90% at 50% 0%, #000 35%, transparent 85%);
+    mask-image: radial-gradient(120% 90% at 50% 0%, #000 35%, transparent 85%);
+  }
+  #setup-screen > * { position: relative; z-index: 1; width: 100%; max-width: 460px; }
+  #setup-screen h1 {
+    font-size: clamp(1.7rem, 6vw, 2.6rem); margin: 6px 0 0; letter-spacing: .4px;
+    font-weight: 800; text-align: center;
+    background: linear-gradient(180deg, #ffffff, #b9d8cc);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  #setup-screen .subtitle { color: var(--muted); margin: 0; text-align: center; font-size: .98rem; }
+  .card {
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+    border: 1px solid var(--glass-border); border-radius: var(--radius); padding: 18px;
+    box-shadow: var(--shadow);
+  }
+  .card h2 {
+    font-size: .74rem; margin: 0 0 13px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 1.4px; font-weight: 700;
+  }
+  #presets { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+  .preset-btn {
+    background: var(--glass-2); color: var(--text); border: 1.5px solid var(--hairline);
+    border-radius: var(--radius-sm); padding: 14px 10px; font-size: 1rem; font-weight: 600;
+    transition: border-color .2s ease, background .2s ease, transform .12s ease, box-shadow .2s ease;
+  }
+  .preset-btn:hover { background: rgba(63,63,70,.6); border-color: rgba(255,255,255,.18); }
+  .preset-btn:active { transform: translateY(1px); }
+  .preset-btn.active {
+    border-color: var(--accent); background: rgba(16,185,129,.14);
+    box-shadow: 0 0 0 1px var(--accent) inset, 0 6px 18px rgba(16,185,129,.18);
+  }
+  .custom-row { display: flex; gap: 14px; margin-top: 16px; }
+  .custom-row label { flex: 1; display: flex; flex-direction: column; gap: 6px; font-size: .8rem; color: var(--muted); }
+  .custom-row input {
+    background: var(--glass-2); border: 1px solid var(--hairline); border-radius: 9px;
+    color: var(--text); padding: 12px; font-size: 1.1rem; text-align: center; width: 100%;
+    transition: border-color .2s ease, box-shadow .2s ease;
+  }
+  .custom-row input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(16,185,129,.22); }
+  .btn-primary {
+    background: linear-gradient(180deg, var(--accent-h), var(--accent));
+    color: #052018; border: none; border-radius: var(--radius);
+    padding: 17px; font-size: 1.15rem; font-weight: 800; letter-spacing: .3px;
+    box-shadow: 0 10px 26px rgba(16,185,129,.32), inset 0 1px 0 rgba(255,255,255,.35);
+    transition: transform .12s ease, box-shadow .2s ease, filter .2s ease;
+  }
+  .btn-primary:hover { filter: brightness(1.05); box-shadow: 0 12px 30px rgba(16,185,129,.42); }
+  .btn-primary:active { transform: translateY(1px); }
+  #btn-resume {
+    background: var(--glass-2); color: var(--gold);
+    border: 1px solid rgba(244,197,66,.45); border-radius: var(--radius);
+    padding: 14px; font-size: 1.05rem; font-weight: 700;
+    -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+    transition: background .2s ease, border-color .2s ease, box-shadow .2s ease;
+  }
+  #btn-resume:hover { background: rgba(244,197,66,.12); box-shadow: 0 6px 20px rgba(244,197,66,.16); }
+  /* Selettore tema */
+  .theme-row { display: flex; gap: 10px; }
+  .theme-btn {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 9px;
+    background: var(--glass-2); color: var(--text); border: 1.5px solid var(--hairline);
+    border-radius: var(--radius-sm); padding: 12px 8px; font-size: .92rem; font-weight: 600;
+    transition: border-color .2s ease, background .2s ease, box-shadow .2s ease;
+  }
+  .theme-btn:hover { border-color: rgba(255,255,255,.2); }
+  .theme-btn.active {
+    border-color: var(--accent); background: rgba(16,185,129,.14);
+    box-shadow: 0 0 0 1px var(--accent) inset;
+  }
+  .theme-swatch {
+    width: 46px; height: 30px; border-radius: 7px;
+    background: linear-gradient(135deg, var(--sw-l) 0 50%, var(--sw-d) 50% 100%);
+    box-shadow: inset 0 0 0 1px rgba(0,0,0,.35), 0 2px 6px rgba(0,0,0,.3);
+  }
+  .t-foresta { --sw-l: #eae6d2; --sw-d: #6b7a52; }
+  .t-minimal { --sw-l: #c8ccd2; --sw-d: #565b66; }
+  .t-blu     { --sw-l: #dfe4ea; --sw-d: #5f7591; }
+  /* Importa PGN */
+  textarea#pgn-input {
+    width: 100%; min-height: 92px; resize: vertical;
+    background: var(--glass-2); border: 1px solid var(--hairline); border-radius: 9px;
+    color: var(--text); padding: 11px; font-family: ui-monospace, "SF Mono", Consolas, "Roboto Mono", monospace; font-size: .85rem;
+    transition: border-color .2s ease, box-shadow .2s ease;
+  }
+  textarea#pgn-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(16,185,129,.2); }
+  .btn-secondary {
+    background: var(--glass-2); color: var(--text); border: 1px solid var(--hairline);
+    border-radius: var(--radius-sm); padding: 12px; font-size: 1rem; font-weight: 600; width: 100%; margin-top: 10px;
+    transition: background .2s ease, border-color .2s ease;
+  }
+  .btn-secondary:hover { background: rgba(63,63,70,.6); border-color: rgba(255,255,255,.18); }
+  .import-error { color: var(--warn); font-size: .85rem; margin: 8px 0 0; min-height: 1em; }
+  /* Selettore lingua */
+  select#lang-select {
+    width: 100%; background: var(--glass-2); border: 1px solid var(--hairline); border-radius: 9px;
+    color: var(--text); padding: 12px; font-size: 1.05rem; font-family: inherit;
+    transition: border-color .2s ease, box-shadow .2s ease;
+  }
+  select#lang-select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(16,185,129,.2); }
+  /* La scacchiera e la cronologia restano sempre LTR anche in documenti RTL. */
+  #board-wrap, #history { direction: ltr; }
+
+  /* ---------- GAME (griglia responsive) ---------- */
+  #game-screen {
+    display: none; height: 100dvh; overflow: hidden;
+    gap: 6px; padding: 6px;
+    grid-template-columns: 1fr;
+    /* Mobile: tutto in un viewport, scacchiera centrata nella riga 1fr;
+       cronologia e controlli vivono nel drawer (fixed, fuori griglia). */
+    grid-template-rows: auto 1fr auto auto auto;
+    grid-template-areas:
+      "black"
+      "board"
+      "white"
+      "status"
+      "trigger";
+  }
+  #pgroup-black { grid-area: black; }
+  #board-area  { grid-area: board; }
+  #pgroup-white { grid-area: white; }
+  #status-row  { grid-area: status; }
+  #history     { grid-area: history; }
+  #controls    { grid-area: controls; }
+
+  /* ---------- DRAWER MOBILE (bottom-sheet) ---------- */
+  #drawer-trigger {
+    grid-area: trigger;
+    background: var(--glass-2); color: var(--text); border: 1px solid var(--hairline);
+    border-radius: 10px; padding: 11px 6px; font-size: .9rem; font-weight: 600;
+    transition: background .2s ease, border-color .2s ease;
+  }
+  #drawer-trigger:hover { background: rgba(63,63,70,.65); border-color: rgba(255,255,255,.2); }
+  #drawer {
+    position: fixed; inset: auto 0 0 0; z-index: 30;
+    display: flex; flex-direction: column; gap: 9px;
+    padding: 14px 12px calc(14px + env(safe-area-inset-bottom, 0px));
+    background: rgba(24,24,27,.92);
+    -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+    border: 1px solid var(--glass-border); border-bottom: none;
+    border-radius: 18px 18px 0 0;
+    box-shadow: 0 -18px 50px rgba(0,0,0,.55);
+    /* chiuso: fuori dallo schermo; l'apertura non tocca il layout sottostante */
+    transform: translateY(105%);
+    transition: transform .28s cubic-bezier(.2, .8, .25, 1);
+  }
+  #drawer.open { transform: translateY(0); }
+  #drawer #history { max-height: 34dvh; }
+
+  .pgroup {
+    display: flex; align-items: center; gap: 10px;
+    padding: 4px 10px; min-width: 0;
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+    border: 1px solid var(--glass-border); border-radius: var(--radius-sm);
+  }
+  .pgroup.black { transform: rotate(180deg); }
+  .clock {
+    display: flex; align-items: baseline; gap: 7px;
+    background: rgba(9,9,11,.5); border-radius: 9px; padding: 4px 11px;
+    border: 1.5px solid transparent; min-width: 94px; justify-content: center; flex: 0 0 auto;
+    transition: border-color .2s ease, box-shadow .2s ease, background .2s ease;
+  }
+  .clock .clk-label { font-size: .6rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1.1px; font-weight: 700; }
+  .clock .clk-time {
+    font-size: 1.2rem; font-weight: 700; letter-spacing: .5px;
+    font-family: ui-monospace, "SF Mono", Consolas, "Roboto Mono", monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  .clock.active {
+    border-color: var(--gold); background: rgba(244,197,66,.1);
+    box-shadow: 0 0 16px rgba(244,197,66,.35), inset 0 0 0 1px rgba(244,197,66,.25);
+  }
+  .clock.low .clk-time { color: var(--warn); }
+  .clock.active.low { border-color: var(--warn); box-shadow: 0 0 18px rgba(239,68,68,.4); }
+  .captured {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 1px 3px;
+    flex: 1 1 auto; min-width: 0; min-height: 26px; line-height: 1;
+  }
+  .captured .glyph { width: auto; font-size: 1.4rem; opacity: .92; }
+
+  #board-area {
+    min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center;
+    padding: 2px; position: relative;
+  }
+  /* Wrapper FISSO: contiene i gutter delle coordinate + la scacchiera, sempre
+     nella prospettiva del Bianco. Al turno del Nero ruotano solo i glifi dei
+     pezzi (classe pieces-flipped). Le dimensioni derivano da variabili
+     impostate da resizeBoard (solo viewport). NON modificare la gerarchia. */
+  #board-wrap {
+    --sq: 40px; --gut: 20px; --coord-font: 11px;
+    direction: ltr;
+    display: grid;
+    grid-template-columns: var(--gut) calc(var(--sq) * 8);
+    grid-template-rows: calc(var(--sq) * 8) var(--gut);
+    grid-template-areas: "ranks board" "corner files";
+  }
+  /* no-anim: evita la giravolta dei pezzi al primo render / ripristino. */
+  #board-wrap.no-anim .sq .glyph { transition: none !important; }
+  #board {
+    grid-area: board;
+    display: grid; grid-template-columns: repeat(8, 1fr); grid-template-rows: repeat(8, 1fr);
+    width: calc(var(--sq) * 8); height: calc(var(--sq) * 8);
+    border: 2px solid rgba(255,255,255,.08); border-radius: 8px; overflow: hidden;
+    box-shadow: 0 18px 50px rgba(0,0,0,.55), 0 0 0 1px rgba(0,0,0,.6);
+    touch-action: manipulation;
+  }
+  /* Gutter coordinate: sempre statici (a–h in basso, 1–8 a sinistra). */
+  #ranks { grid-area: ranks; display: flex; flex-direction: column; }
+  #files { grid-area: files; display: flex; flex-direction: row; }
+  #ranks .coord, #files .coord {
+    flex: 1 1 0; display: flex; align-items: center; justify-content: center;
+    color: var(--muted); font-weight: 700; font-size: var(--coord-font);
+    line-height: 1; user-select: none;
+  }
+  /* Flip dei soli pezzi: al turno del Nero i glifi ruotano di 180°. */
+  #board-wrap.pieces-flipped .sq .glyph { transform: rotate(180deg); }
+  .sq {
+    position: relative; display: flex; align-items: center; justify-content: center;
+    /* Solo box-shadow in transizione: MAI `transition: all` sulle caselle. */
+    transition: box-shadow .16s ease;
+  }
+  .sq.light { background: var(--light-sq); }
+  .sq.dark { background: var(--dark-sq); }
+  /* Ultima mossa: velo giallo morbido (~20%) su casella di partenza e arrivo. */
+  .sq.last-move { box-shadow: inset 0 0 0 999px rgba(244,197,66,.2); }
+  /* Hover elegante: alone tenue su caselle con pezzo o destinazione (desktop). */
+  @media (hover: hover) {
+    .sq:has(.glyph):hover { box-shadow: inset 0 0 0 999px rgba(255,255,255,.06); }
+    .sq:has(.dest):hover  { box-shadow: inset 0 0 0 2px rgba(255,255,255,.28); }
+  }
+  /* Scacco: alone rosso sfumato interno (raffinamento di .in-check). */
+  .sq.in-check {
+    box-shadow: inset 0 0 0 3px rgba(239,68,68,.85), inset 0 0 22px 5px rgba(239,68,68,.6);
+  }
+  /* Selezione: anello dorato luminoso (massima priorità visiva). */
+  .sq.selected {
+    box-shadow: inset 0 0 0 3px var(--sel), inset 0 0 16px 2px rgba(244,197,66,.5);
+    z-index: 1;
+  }
+  .glyph {
+    font-size: 82%; line-height: 1; user-select: none;
+    width: 100%; text-align: center;
+    font-family: "Segoe UI Symbol", "Noto Sans Symbols2", "Arial Unicode MS", sans-serif;
+  }
+  .sq .glyph { font-size: calc(var(--sq) * 0.72); transition: transform 300ms ease; position: relative; z-index: 2; }
+  .glyph.wp { color: var(--piece-w); text-shadow: 0 1px 2px rgba(0,0,0,.55), 0 0 1px rgba(0,0,0,.5); }
+  .glyph.bp { color: var(--piece-b); text-shadow: 0 1px 2px rgba(255,255,255,.28); }
+  .dest {
+    position: absolute; width: 30%; height: 30%; border-radius: 50%;
+    background: rgba(9,12,9,.4); pointer-events: none; z-index: 1;
+  }
+  .sq.light .dest { background: rgba(20,30,20,.32); }
+  .dest.capture {
+    width: 84%; height: 84%; background: transparent;
+    border: 5px solid rgba(9,20,9,.42); border-radius: 50%;
+  }
+  .sq.light .dest.capture { border-color: rgba(20,40,20,.4); }
+
+  /* Overlay "Tocca per riprendere" (ripresa da salvataggio / import PGN) */
+  #resume-overlay {
+    display: none; position: absolute; inset: 0; z-index: 20;
+    align-items: center; justify-content: center;
+    background: rgba(9,9,11,.6); cursor: pointer;
+    -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+  }
+  #resume-overlay.show { display: flex; }
+  .resume-msg {
+    background: linear-gradient(180deg, var(--accent-h), var(--accent)); color: #052018; font-weight: 800;
+    padding: 14px 26px; border-radius: 13px; font-size: 1.12rem;
+    box-shadow: 0 10px 30px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.3);
+  }
+
+  /* ---------- STATUS / CONTROLS ---------- */
+  .status-row { display: flex; align-items: center; gap: 10px; min-height: 32px; flex-wrap: wrap; }
+  .turn-indicator { font-weight: 700; padding: 5px 14px; border-radius: 999px; font-size: .92rem; }
+  .turn-indicator.turn-w { background: #f4f4f5; color: #17181d; }
+  .turn-indicator.turn-b { background: #17181d; color: #f4f4f5; border: 1px solid rgba(255,255,255,.18); }
+  .banner {
+    font-weight: 700; padding: 7px 13px; border-radius: 10px; font-size: 1rem; flex: 1; text-align: center;
+  }
+  .banner.check { background: rgba(239,68,68,.16); color: #fca5a5; border: 1px solid rgba(239,68,68,.3); }
+  .banner.end.win { background: linear-gradient(180deg, var(--accent-h), var(--accent)); color: #042017; }
+  .banner.end.draw { background: var(--glass-2); color: var(--text); border: 1px solid var(--hairline); }
+  #history {
+    display: grid; grid-template-columns: auto 1fr 1fr; gap: 3px 12px;
+    min-height: 42px; max-height: 78px; overflow-y: auto; font-size: .9rem;
+    font-variant-numeric: tabular-nums;
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+    border: 1px solid var(--glass-border); border-radius: var(--radius-sm);
+    padding: 8px 12px; align-content: start;
+  }
+  #history .mv-num { color: var(--muted); }
+  #history .mv { font-weight: 600; }
+  #controls {
+    display: flex; flex-direction: column; gap: 9px;
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+    border: 1px solid var(--glass-border); border-radius: var(--radius-sm);
+    padding: 10px;
+  }
+  .btn-row { display: flex; gap: 8px; }
+  .btn-row button {
+    flex: 1; background: var(--glass-2); color: var(--text); border: 1px solid var(--hairline);
+    border-radius: 10px; padding: 11px 6px; font-size: .9rem; font-weight: 600;
+    transition: background .2s ease, border-color .2s ease, transform .12s ease;
+  }
+  .btn-row button:hover { background: rgba(63,63,70,.65); border-color: rgba(255,255,255,.2); }
+  .btn-row button:active { transform: translateY(1px); }
+  .toggle-row { display: flex; gap: 18px; flex-wrap: wrap; padding: 2px 4px 0; }
+  .toggle-row .switch { display: flex; align-items: center; gap: 8px; font-size: .9rem; color: var(--muted); cursor: pointer; }
+  .toggle-row input { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+
+  /* ---------- PROMOTION MODAL ---------- */
+  #promo-modal {
+    display: none; position: fixed; inset: 0; background: rgba(9,9,11,.66);
+    -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+    align-items: center; justify-content: center; z-index: 50;
+  }
+  .promo-box {
+    background: var(--glass);
+    -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur);
+    border: 1px solid var(--glass-border); border-radius: var(--radius); padding: 20px; text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,.6);
+  }
+  .promo-box h3 { margin: 0 0 15px; font-weight: 700; }
+  #promo-choices { display: flex; gap: 12px; }
+  .promo-choice {
+    background: var(--glass-2); border: 1.5px solid var(--hairline); border-radius: 13px;
+    padding: 12px; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 74px;
+    transition: border-color .2s ease, background .2s ease, transform .12s ease;
+  }
+  .promo-choice:hover { border-color: var(--accent); background: rgba(16,185,129,.12); }
+  .promo-choice:active { transform: translateY(1px); }
+  .promo-choice .glyph { font-size: 2.4rem; width: auto; }
+  .promo-name { font-size: .78rem; color: var(--muted); }
+
+  /* ---------- LAYOUT LARGO: colonna glass a destra ---------- */
+  @media (min-width: 900px) {
+    #game-screen {
+      max-width: 1320px; margin: 0 auto; gap: 12px; padding: 14px;
+      overflow: hidden;
+      grid-template-columns: 1fr 330px;
+      grid-template-rows: auto auto 1fr auto auto;
+      grid-template-areas:
+        "board black"
+        "board status"
+        "board history"
+        "board white"
+        "board controls";
+    }
+    .pgroup.black { transform: none; }
+    #history { max-height: none; }
+    /* Desktop: niente drawer — il wrapper sparisce dal layout e i figli
+       (history, controls) tornano voci della griglia; trigger nascosto. */
+    #drawer { display: contents; }
+    #drawer-trigger { display: none; }
+    .clock .clk-time { font-size: 1.4rem; }
+    .clock { padding: 6px 13px; min-width: 108px; }
+  }
+</style>
+
+<div id="setup-screen">
+  <h1 data-i18n="app_title">Scacchi</h1>
+  <p class="subtitle" data-i18n="setup_subtitle">Due giocatori, stesso dispositivo. Scegli il tempo di gioco.</p>
+
+  <div class="card">
+    <h2 data-i18n="language">Lingua</h2>
+    <select id="lang-select"></select>
+  </div>
+
+  <div class="card">
+    <h2 data-i18n="preset_label">Preset</h2>
+    <div id="presets"></div>
+    <div class="custom-row">
+      <label><span data-i18n="minutes">Minuti</span>
+        <input id="custom-min" type="number" min="0" step="1" inputmode="numeric" />
+      </label>
+      <label><span data-i18n="increment">Incremento (sec)</span>
+        <input id="custom-inc" type="number" min="0" step="1" inputmode="numeric" />
+      </label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 data-i18n="board_theme">Tema scacchiera</h2>
+    <div id="themes" class="theme-row">
+      <button class="theme-btn" data-theme="foresta"><span class="theme-swatch t-foresta"></span><span data-i18n="theme_forest">Foresta</span></button>
+      <button class="theme-btn" data-theme="minimal"><span class="theme-swatch t-minimal"></span><span data-i18n="theme_minimal">Minimal</span></button>
+      <button class="theme-btn" data-theme="blu"><span class="theme-swatch t-blu"></span><span data-i18n="theme_blue">Blu</span></button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 data-i18n="import_pgn">Importa PGN</h2>
+    <textarea id="pgn-input" data-i18n-ph="pgn_placeholder" placeholder="Incolla qui una partita in formato PGN…"></textarea>
+    <button id="btn-import" class="btn-secondary btn-ico ico-import" data-i18n="load_game">Carica partita</button>
+    <p id="import-error" class="import-error"></p>
+  </div>
+
+  <button id="btn-start" class="btn-primary" data-i18n="start_game">Inizia partita</button>
+  <button id="btn-resume" data-i18n="resume_game">Riprendi partita</button>
+</div>
+
+<div id="game-screen">
+  <div id="pgroup-black" class="pgroup black">
+    <div id="clock-black" class="clock">
+      <span class="clk-label" data-i18n="black">Nero</span>
+      <span id="clock-black-time" class="clk-time">0:00</span>
+    </div>
+    <div id="captured-black" class="captured"></div>
+  </div>
+
+  <div id="board-area">
+    <div id="board-wrap">
+      <div id="ranks"></div>
+      <div id="board"></div>
+      <div id="files"></div>
+    </div>
+    <div id="resume-overlay"><div class="resume-msg" data-i18n="tap_to_resume">Tocca per riprendere</div></div>
+  </div>
+
+  <div id="pgroup-white" class="pgroup white">
+    <div id="clock-white" class="clock">
+      <span class="clk-label" data-i18n="white">Bianco</span>
+      <span id="clock-white-time" class="clk-time">0:00</span>
+    </div>
+    <div id="captured-white" class="captured"></div>
+  </div>
+
+  <div id="status-row" class="status-row">
+    <span id="turn-indicator" class="turn-indicator turn-w">Turno: Bianco</span>
+    <span id="banner" class="banner" style="display:none"></span>
+  </div>
+
+  <!-- Su mobile i controlli e la cronologia vivono in un bottom-sheet (drawer);
+       su desktop il wrapper è display:contents e i figli tornano nella griglia. -->
+  <button id="drawer-trigger" class="btn-ico ico-options" aria-expanded="false" data-i18n="options">Opzioni</button>
+  <div id="drawer">
+  <div id="history"></div>
+
+  <div id="controls">
+    <div class="btn-row">
+      <button id="btn-undo" class="btn-ico ico-undo" data-i18n="undo_move">Annulla mossa</button>
+      <button id="btn-restart" class="btn-ico ico-restart" data-i18n="restart">Ripristina</button>
+      <button id="btn-new" class="btn-ico ico-new" data-i18n="new_game">Nuova partita</button>
+    </div>
+    <div class="btn-row">
+      <button id="btn-export" class="btn-ico ico-export" data-i18n="export_pgn">Esporta PGN</button>
+      <button id="btn-menu" class="btn-ico ico-menu" data-i18n="menu">Menù</button>
+    </div>
+    <div class="toggle-row">
+      <label class="switch"><input id="toggle-solo" type="checkbox" /> <span class="tgl-ico ico-solo" data-i18n="solo_mode">Gioca da solo</span></label>
+      <label class="switch"><input id="toggle-audio" type="checkbox" /> <span class="tgl-ico ico-audio" data-i18n="sounds">Suoni</span></label>
+    </div>
+  </div>
+  </div><!-- /drawer -->
+</div>
+
+<div id="promo-modal">
+  <div class="promo-box">
+    <h3 data-i18n="promotion">Promozione</h3>
+    <div id="promo-choices"></div>
+  </div>
+</div>
+
+<script type="module">
+{{chess}}
+{{clock}}
+{{game}}
+{{i18n}}
+{{ui}}
+</script>

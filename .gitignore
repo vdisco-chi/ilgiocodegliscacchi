@@ -1,0 +1,15 @@
+# Dipendenze
+node_modules/
+
+# Strumenti di sviluppo / AI agent
+.tokensave
+.claude/
+claude.md
+skills-lock.json
+
+# File di test/scratch non distribuibili
+mobile-test.html
+
+# Sistema operativo
+.DS_Store
+Thumbs.db

@@ -1,0 +1,8 @@
+# Normalizza i fine-riga: LF nel repo, conversione automatica in checkout.
+* text=auto eol=lf
+
+*.html  text
+*.mjs   text
+*.js    text
+*.json  text
+*.md    text

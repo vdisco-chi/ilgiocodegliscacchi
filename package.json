@@ -1,0 +1,13 @@
+{
+  "name": "ilgiocodegliscacchi",
+  "version": "1.0.0",
+  "description": "Gioco di scacchi pass-and-play completo, in JavaScript puro senza dipendenze, in un singolo index.html autonomo.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "keywords": ["scacchi", "chess", "pass-and-play", "vanilla-js", "game"],
+  "license": "UNLICENSED"
+}
